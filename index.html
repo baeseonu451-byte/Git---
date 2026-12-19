@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f5f7ff">
+  <title>미니게임 놀이터</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Segoe UI", "Malgun Gothic", sans-serif;
+      color: #202642;
+      background: #f5f7ff;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      display: grid;
+      min-height: 100vh;
+      margin: 0;
+      padding: 24px;
+      place-items: center;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      gap: 20px;
+      width: min(100%, 860px);
+      align-items: start;
+    }
+
+    .game-menu,
+    main {
+      padding: 32px;
+      border: 1px solid #e5e9f5;
+      border-radius: 24px;
+      background: #fff;
+      box-shadow: 0 18px 50px #26346b12;
+    }
+
+    .game-menu h1 {
+      margin: 0 0 8px;
+      font-size: 1.4rem;
+    }
+
+    .menu-caption {
+      margin: 0 0 20px;
+      color: #727b96;
+      font-size: 0.9rem;
+    }
+
+    .menu-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .menu-button {
+      padding: 12px 14px;
+      border: 0;
+      border-radius: 12px;
+      background: transparent;
+      color: #526078;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 700;
+      text-align: left;
+    }
+
+    .menu-button:hover,
+    .menu-button[aria-current="page"] {
+      background: #eef1ff;
+      color: #4055c5;
+    }
+
+    main {
+      min-width: 0;
+      min-height: 420px;
+      text-align: center;
+    }
+
+    main h2 {
+      margin: 0 0 8px;
+      font-size: 2rem;
+    }
+
+    .subtitle {
+      margin: 0 0 24px;
+      color: #727b96;
+    }
+
+    #status {
+      min-height: 28px;
+      margin: 0 0 16px;
+      font-weight: 700;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .cell {
+      display: grid;
+      aspect-ratio: 1;
+      padding: 0;
+      border: 0;
+      border-radius: 16px;
+      background: #f0f3fc;
+      color: #5268dc;
+      cursor: pointer;
+      font: inherit;
+      font-size: clamp(2.5rem, 15vw, 4rem);
+      font-weight: 800;
+      place-items: center;
+      transition: background 150ms ease, transform 150ms ease;
+    }
+
+    .cell:hover:enabled {
+      transform: translateY(-2px);
+      background: #e7ebfa;
+    }
+
+    button:focus-visible,
+    input:focus-visible {
+      outline: 3px solid #5268dc;
+      outline-offset: 3px;
+    }
+
+    .cell[data-mark="O"] {
+      color: #ed7590;
+    }
+
+    .cell:disabled {
+      cursor: default;
+    }
+
+    .action-button,
+    #reset {
+      margin-top: 22px;
+      padding: 12px 20px;
+      border: 0;
+      border-radius: 12px;
+      background: #5268dc;
+      color: #fff;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 700;
+    }
+
+    .action-button:hover,
+    #reset:hover {
+      background: #4055c5;
+    }
+
+    .game-panel[hidden] {
+      display: none;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .choice-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .choice-button {
+      min-width: 92px;
+      padding: 14px;
+      border: 1px solid #e5e9f5;
+      border-radius: 14px;
+      background: #f0f3fc;
+      color: #202642;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 700;
+    }
+
+    .choice-button:hover {
+      background: #e7ebfa;
+    }
+
+    .game-status {
+      min-height: 28px;
+      margin: 18px 0 0;
+      font-weight: 700;
+    }
+
+    .score {
+      color: #727b96;
+    }
+
+    .input-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    input[type="number"] {
+      width: 140px;
+      padding: 11px 12px;
+      border: 1px solid #d9deed;
+      border-radius: 10px;
+      font: inherit;
+    }
+
+    .input-row .action-button {
+      margin-top: 0;
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 16px;
+      }
+
+      .app-shell {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+
+      .game-menu,
+      main {
+        padding: 24px;
+      }
+
+      .game-menu h1 {
+        margin-bottom: 4px;
+      }
+
+      .menu-caption {
+        margin-bottom: 12px;
+      }
+
+      .menu-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .menu-button {
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="game-menu" aria-label="미니게임 메뉴">
+      <h1>미니게임 놀이터</h1>
+      <p class="menu-caption">하고 싶은 게임을 골라 보세요.</p>
+      <nav class="menu-list" aria-label="게임 목록">
+        <button class="menu-button" type="button" data-game="tictactoe" aria-current="page">⭕ 틱택토</button>
+        <button class="menu-button" type="button" data-game="rps">✊ 가위바위보</button>
+        <button class="menu-button" type="button" data-game="guess">🔢 숫자 맞히기</button>
+        <button class="menu-button" type="button" data-game="math">🧠 계산 퀴즈</button>
+      </nav>
+    </aside>
+
+    <main>
+      <section class="game-panel" id="game-tictactoe">
+        <h2>틱택토</h2>
+        <p class="subtitle">두 사람이 번갈아 한 칸씩 놓아 보세요.</p>
+        <p id="status" class="game-status" role="status" aria-live="polite">X 차례</p>
+        <div class="board" role="group" aria-label="틱택토 게임판">
+          <button class="cell" type="button" aria-label="1행 1열"></button>
+          <button class="cell" type="button" aria-label="1행 2열"></button>
+          <button class="cell" type="button" aria-label="1행 3열"></button>
+          <button class="cell" type="button" aria-label="2행 1열"></button>
+          <button class="cell" type="button" aria-label="2행 2열"></button>
+          <button class="cell" type="button" aria-label="2행 3열"></button>
+          <button class="cell" type="button" aria-label="3행 1열"></button>
+          <button class="cell" type="button" aria-label="3행 2열"></button>
+          <button class="cell" type="button" aria-label="3행 3열"></button>
+        </div>
+        <button id="reset" type="button">새 게임</button>
+      </section>
+
+      <section class="game-panel" id="game-rps" hidden>
+        <h2>가위바위보</h2>
+        <p class="subtitle">컴퓨터와 한 판 승부를 해 보세요.</p>
+        <div class="choice-row" aria-label="가위바위보 선택">
+          <button class="choice-button" type="button" data-choice="가위">✌️ 가위</button>
+          <button class="choice-button" type="button" data-choice="바위">✊ 바위</button>
+          <button class="choice-button" type="button" data-choice="보">🖐️ 보</button>
+        </div>
+        <p id="rps-status" class="game-status" role="status" aria-live="polite">원하는 것을 선택하세요.</p>
+        <p id="rps-score" class="score">승 0 · 패 0 · 무 0</p>
+      </section>
+
+      <section class="game-panel" id="game-guess" hidden>
+        <h2>숫자 맞히기</h2>
+        <p class="subtitle">1부터 100 사이의 숫자를 맞혀 보세요.</p>
+        <form id="guess-form" class="input-row">
+          <label class="sr-only" for="guess-input">1부터 100 사이의 숫자</label>
+          <input id="guess-input" type="number" min="1" max="100" step="1" required placeholder="숫자 입력">
+          <button class="action-button" type="submit">확인</button>
+        </form>
+        <p id="guess-status" class="game-status" role="status" aria-live="polite">숫자를 입력하고 확인을 눌러 보세요.</p>
+        <p id="guess-count" class="score">시도 횟수: 0</p>
+        <button id="guess-reset" class="action-button" type="button">다시 시작</button>
+      </section>
+
+      <section class="game-panel" id="game-math" hidden>
+        <h2>계산 퀴즈</h2>
+        <p class="subtitle">정답을 맞히고 점수를 쌓아 보세요.</p>
+        <p id="math-question" class="game-status" aria-live="polite"></p>
+        <form id="math-form" class="input-row">
+          <label class="sr-only" for="math-input">정답</label>
+          <input id="math-input" type="number" step="1" required placeholder="정답 입력">
+          <button class="action-button" type="submit">확인</button>
+        </form>
+        <p id="math-status" class="game-status" role="status" aria-live="polite">정답을 입력해 보세요.</p>
+        <p id="math-score" class="score">점수: 0</p>
+        <button id="math-reset" class="action-button" type="button">점수 초기화</button>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const menuButtons = Array.from(document.querySelectorAll(".menu-button"));
+    const gamePanels = Array.from(document.querySelectorAll(".game-panel"));
+    const cells = Array.from(document.querySelectorAll(".cell"));
+    const status = document.querySelector("#status");
+    const resetButton = document.querySelector("#reset");
+    const winningLines = [
+      [0, 1, 2], [3, 4, 5], [6, 7, 8],
+      [0, 3, 6], [1, 4, 7], [2, 5, 8],
+      [0, 4, 8], [2, 4, 6]
+    ];
+
+    let currentPlayer = "X";
+    let gameOver = false;
+
+    menuButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        const selectedGame = button.dataset.game;
+        menuButtons.forEach((menuButton) => {
+          if (menuButton === button) {
+            menuButton.setAttribute("aria-current", "page");
+          } else {
+            menuButton.removeAttribute("aria-current");
+          }
+        });
+        gamePanels.forEach((panel) => {
+          panel.hidden = panel.id !== `game-${selectedGame}`;
+        });
+      });
+    });
+
+    function finishIfWon() {
+      const winningLine = winningLines.find(([a, b, c]) =>
+        cells[a].textContent &&
+        cells[a].textContent === cells[b].textContent &&
+        cells[a].textContent === cells[c].textContent
+      );
+
+      if (winningLine) {
+        gameOver = true;
+        status.textContent = `${currentPlayer} 승리!`;
+        winningLine.forEach((index) => {
+          cells[index].style.background = "#e5eaff";
+        });
+        return true;
+      }
+
+      if (cells.every((cell) => cell.textContent)) {
+        gameOver = true;
+        status.textContent = "무승부!";
+        return true;
+      }
+
+      return false;
+    }
+
+    function play(event) {
+      const cell = event.currentTarget;
+      if (gameOver || cell.textContent) return;
+
+      cell.textContent = currentPlayer;
+      cell.dataset.mark = currentPlayer;
+      cell.disabled = true;
+
+      if (!finishIfWon()) {
+        currentPlayer = currentPlayer === "X" ? "O" : "X";
+        status.textContent = `${currentPlayer} 차례`;
+      }
+    }
+
+    function resetGame() {
+      currentPlayer = "X";
+      gameOver = false;
+      status.textContent = "X 차례";
+      cells.forEach((cell) => {
+        cell.textContent = "";
+        cell.disabled = false;
+        cell.removeAttribute("data-mark");
+        cell.style.background = "";
+      });
+    }
+
+    cells.forEach((cell) => cell.addEventListener("click", play));
+    resetButton.addEventListener("click", resetGame);
+
+    const rpsChoices = ["가위", "바위", "보"];
+    const rpsStatus = document.querySelector("#rps-status");
+    const rpsScore = document.querySelector("#rps-score");
+    const rpsResults = { win: 0, loss: 0, draw: 0 };
+
+    function updateRpsScore() {
+      rpsScore.textContent = `승 ${rpsResults.win} · 패 ${rpsResults.loss} · 무 ${rpsResults.draw}`;
+    }
+
+    document.querySelectorAll("[data-choice]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const playerChoice = button.dataset.choice;
+        const computerChoice = rpsChoices[Math.floor(Math.random() * rpsChoices.length)];
+        let result;
+
+        if (playerChoice === computerChoice) {
+          result = "draw";
+          rpsStatus.textContent = `나 ${playerChoice} · 컴퓨터 ${computerChoice} — 비겼어요!`;
+        } else if (
+          (playerChoice === "가위" && computerChoice === "보") ||
+          (playerChoice === "바위" && computerChoice === "가위") ||
+          (playerChoice === "보" && computerChoice === "바위")
+        ) {
+          result = "win";
+          rpsStatus.textContent = `나 ${playerChoice} · 컴퓨터 ${computerChoice} — 이겼어요!`;
+        } else {
+          result = "loss";
+          rpsStatus.textContent = `나 ${playerChoice} · 컴퓨터 ${computerChoice} — 아쉬워요!`;
+        }
+
+        rpsResults[result] += 1;
+        updateRpsScore();
+      });
+    });
+
+    const guessForm = document.querySelector("#guess-form");
+    const guessInput = document.querySelector("#guess-input");
+    const guessStatus = document.querySelector("#guess-status");
+    const guessCount = document.querySelector("#guess-count");
+    let secretNumber;
+    let guessAttempts;
+
+    function resetGuessGame() {
+      secretNumber = Math.floor(Math.random() * 100) + 1;
+      guessAttempts = 0;
+      guessInput.value = "";
+      guessStatus.textContent = "숫자를 입력하고 확인을 눌러 보세요.";
+      guessCount.textContent = "시도 횟수: 0";
+      guessInput.disabled = false;
+      guessForm.querySelector("button").disabled = false;
+    }
+
+    guessForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const guess = Number(guessInput.value);
+      if (!Number.isInteger(guess) || guess < 1 || guess > 100) {
+        guessStatus.textContent = "1부터 100 사이의 정수를 입력해 주세요.";
+        return;
+      }
+
+      guessAttempts += 1;
+      guessCount.textContent = `시도 횟수: ${guessAttempts}`;
+      if (guess === secretNumber) {
+        guessStatus.textContent = `정답이에요! ${guessAttempts}번 만에 맞혔어요.`;
+        guessInput.disabled = true;
+        guessForm.querySelector("button").disabled = true;
+      } else {
+        guessStatus.textContent = guess < secretNumber ? "더 큰 숫자예요!" : "더 작은 숫자예요!";
+      }
+    });
+    document.querySelector("#guess-reset").addEventListener("click", resetGuessGame);
+    resetGuessGame();
+
+    const mathForm = document.querySelector("#math-form");
+    const mathInput = document.querySelector("#math-input");
+    const mathQuestion = document.querySelector("#math-question");
+    const mathStatus = document.querySelector("#math-status");
+    const mathScore = document.querySelector("#math-score");
+    let mathAnswer;
+    let mathPoints = 0;
+
+    function nextMathQuestion() {
+      const firstNumber = Math.floor(Math.random() * 20) + 1;
+      const secondNumber = Math.floor(Math.random() * 20) + 1;
+      mathAnswer = firstNumber + secondNumber;
+      mathQuestion.textContent = `${firstNumber} + ${secondNumber} = ?`;
+      mathInput.value = "";
+      mathInput.focus();
+    }
+
+    mathForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (Number(mathInput.value) === mathAnswer) {
+        mathPoints += 1;
+        mathStatus.textContent = "정답이에요! 다음 문제로 넘어가요.";
+        mathScore.textContent = `점수: ${mathPoints}`;
+        nextMathQuestion();
+      } else {
+        mathStatus.textContent = "다시 생각해 보세요!";
+      }
+    });
+    document.querySelector("#math-reset").addEventListener("click", () => {
+      mathPoints = 0;
+      mathScore.textContent = "점수: 0";
+      mathStatus.textContent = "정답을 입력해 보세요.";
+      nextMathQuestion();
+    });
+    nextMathQuestion();
+  </script>
+</body>
+</html>
